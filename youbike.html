@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="zh-Hant-TW" dir="ltr">
+<head>
+<meta charset="utf-8"><meta name="MSRAI_Label_c3feb43e-95d4-42a1-ae97-85d136991a95_AI_Disclosure" content="Made with AI">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#0f766e">
+<title>行政大樓 YouBike 即時車況</title>
+<style>
+:root{
+  --bg:#f4f6f7;--card:#ffffff;--fg:#111827;--muted:#4b5563;--line:#d7dde1;
+  --rent:#0f766e;--park:#b45309;--eyb:#d97706;--bad:#b91c1c;--ok:#047857;
+  --okbg:#d1fae5;--badbg:#fee2e2;--offbg:#e5e7eb;
+}
+@media (prefers-color-scheme: dark){
+  :root{--bg:#0b0f12;--card:#151b20;--fg:#f3f4f6;--muted:#aab3bb;--line:#2a333a;
+  --rent:#2dd4bf;--park:#fbbf24;--eyb:#f59e0b;--bad:#f87171;--ok:#6ee7b7;
+  --okbg:#064e3b;--badbg:#7f1d1d;--offbg:#374151;}
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--fg);
+  font-family:system-ui,-apple-system,"Segoe UI","Noto Sans TC","Microsoft JhengHei",sans-serif}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:2px solid var(--rent);outline-offset:2px}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* ---------- phone ---------- */
+.bar{position:sticky;inset-block-start:0;z-index:2;background:var(--bg);border-block-end:1px solid var(--line)}
+.bar-in{max-width:30rem;margin:0 auto;display:flex;align-items:center;gap:.5rem;padding:.75rem 1rem}
+.bar h1{flex:1;font-size:1.05rem;margin:0}
+.seg{display:flex;border:1px solid var(--line);border-radius:.5rem;overflow:hidden}
+.seg button{background:transparent;border:0;padding:.35rem .75rem;font-size:.875rem}
+.seg button[aria-pressed="true"]{background:var(--rent);color:#fff;font-weight:600}
+@media (prefers-color-scheme: dark){.seg button[aria-pressed="true"]{color:#05201d}}
+main.phone{max-width:30rem;margin:0 auto;padding:1rem;display:flex;flex-direction:column;gap:1rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:.9rem;padding:1rem;display:flex;flex-direction:column;gap:.9rem}
+.card header{display:flex;justify-content:space-between;gap:.75rem;align-items:flex-start}
+.card h2{margin:0;font-size:1.1rem}
+.addr{margin:.25rem 0 0;font-size:.85rem;color:var(--muted)}
+.badge{border-radius:999px;padding:.15rem .55rem;font-size:.75rem;font-weight:600;white-space:nowrap}
+.b-ok{background:var(--okbg);color:var(--ok)} .b-off{background:var(--offbg);color:var(--fg)} .b-bad{background:var(--badbg);color:var(--bad)}
+.counts{display:grid;grid-template-columns:1fr 1fr;gap:.75rem}
+.count{background:var(--bg);border-radius:.6rem;padding:.7rem .9rem}
+.count .lbl{font-size:.9rem;font-weight:600}
+.count .num{font-size:3rem;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+.count.rent .num{color:var(--rent)} .count.park .num{color:var(--park)}
+.count .num.zero{color:var(--bad)}
+.count .unit{font-size:.85rem;margin-inline-start:.25rem}
+.dock{display:flex;gap:3px;height:1.6rem}
+.dock i{flex:1;border-radius:3px;min-width:2px}
+.dock .y{background:var(--rent)} .dock .e{background:var(--eyb)} .dock .o{border:1.5px solid var(--muted)}
+.legend{display:flex;flex-wrap:wrap;gap:.3rem 1rem;font-size:.78rem;color:var(--muted)}
+.legend span::before{content:"";display:inline-block;width:.65rem;height:.65rem;border-radius:2px;margin-inline-end:.3rem;vertical-align:-1px}
+.legend .ly::before{background:var(--rent)} .legend .le::before{background:var(--eyb)} .legend .lo::before{border:1.5px solid var(--muted)}
+.legend .tot{margin-inline-start:auto}
+.legend .tot::before{display:none}
+.upd{font-size:.78rem;color:var(--muted);margin:0}
+.foot{display:flex;justify-content:space-between;align-items:center;gap:.75rem;font-size:.85rem;color:var(--muted)}
+.btn{background:var(--card);border:1px solid var(--line);border-radius:.5rem;padding:.4rem .8rem}
+.err{background:var(--card);border:1px solid var(--bad);border-radius:.9rem;padding:1rem;text-align:center}
+.sk{background:var(--line);border-radius:.6rem;height:5rem;animation:p 1.2s ease-in-out infinite}
+@keyframes p{50%{opacity:.5}}
+.spin{display:inline-block}
+.busy .spin{animation:r 1s linear infinite}
+@keyframes r{to{transform:rotate(360deg)}}
+
+/* ---------- watch ---------- */
+body.watch{background:#000}
+.watch .bar,.watch main.phone{display:none}
+#watch{display:none}
+.watch #watch{display:flex;min-height:100vh;align-items:center;justify-content:center;padding:6px}
+.face{width:100%;max-width:300px;color:#fff;display:flex;flex-direction:column;gap:6px}
+@media (min-width:420px){.face{aspect-ratio:1;border-radius:60px;padding:26px 22px;box-shadow:0 0 0 10px #27272a}}
+.face>button{background:transparent;border:0;padding:0;text-align:start;display:flex;flex-direction:column;gap:6px;border-radius:18px}
+.face>button:focus-visible{outline:2px solid #fff}
+.row{background:#18181b;border-radius:18px;padding:7px 12px}
+.row .nm{font-size:13px;color:#e4e4e7;display:flex;justify-content:space-between}
+.row .vals{display:flex;justify-content:space-between;align-items:baseline}
+.row .k{font-size:12px;margin-inline-end:3px}
+.row .v{font-size:38px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+.k.r,.v.r{color:#5eead4} .k.p,.v.p{color:#fcd34d} .v.z{color:#f87171}
+.wt{font-size:11px;color:#d4d4d8;text-align:center}
+.exit{align-self:center;background:transparent;border:0;color:#d4d4d8;font-size:11px;text-decoration:underline}
+</style>
+</head>
+<body>
+<p id="live" class="sr-only" role="status" aria-live="polite"></p>
+
+<div class="bar"><div class="bar-in">
+  <h1>🚲 行政大樓 YouBike</h1>
+  <div class="seg" role="group" aria-label="介面">
+    <button type="button" id="vPhone" aria-pressed="true">📱 手機</button>
+    <button type="button" id="vWatch" aria-pressed="false">⌚ 手錶</button>
+  </div>
+</div></div>
+
+<main class="phone" id="phone" aria-label="站點即時車況">
+  <div id="cards"><div class="card"><div class="sk"></div></div></div>
+  <div class="foot">
+    <span id="fetched">每分鐘自動更新</span>
+    <button type="button" class="btn" id="refresh"><span class="spin" aria-hidden="true">⟳</span> 重新整理</button>
+  </div>
+</main>
+
+<section id="watch" aria-label="手錶版即時車況">
+  <div class="face">
+    <button type="button" id="wTap" aria-label="重新整理即時車況">
+      <div id="wRows"></div>
+      <span class="wt" id="wTime">載入中…</span>
+    </button>
+    <button type="button" class="exit" id="wExit">切換手機版</button>
+  </div>
+</section>
+
+<script>
+(function () {
+  "use strict";
+  // 高雄市政府交通局「高雄YouBike2.0公共自行車租賃站即時資訊」開放資料
+  var ENDPOINTS = [
+    "https://openapi.kcg.gov.tw/Api/Service/Get/b4dd9c40-9027-4125-8666-06bef1756092",
+    "https://api.kcg.gov.tw/api/service/Get/b4dd9c40-9027-4125-8666-06bef1756092"
+  ];
+  var STATIONS = [
+    { sno: "501201012", name: "高雄市財稅行政大樓", short: "財稅大樓" },
+    { sno: "501202024", name: "四維行政大樓", short: "四維大樓" }
+  ];
+  var REFRESH_MS = 60000;
+  var data = null, lastFetch = null, failed = false, loading = false;
+
+  function $(id) { return document.getElementById(id); }
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+    return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function num(v) { var n = Number(v); return isFinite(n) ? n : 0; }
+  function clock(d) { return d ? d.toLocaleTimeString("zh-TW", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Taipei" }) : "--:--"; }
+  function parseMday(v) {
+    if (!/^\d{14}$/.test(v || "")) return null;
+    var d = new Date(v.slice(0,4)+"-"+v.slice(4,6)+"-"+v.slice(6,8)+"T"+v.slice(8,10)+":"+v.slice(10,12)+":"+v.slice(12,14)+"+08:00");
+    return isNaN(d) ? null : d;
+  }
+  function ago(d) {
+    if (!d) return "";
+    var m = Math.max(0, Math.round((Date.now() - d.getTime()) / 60000));
+    return m < 1 ? "剛剛" : m + " 分鐘前";
+  }
+  function listOf(j) {
+    if (Array.isArray(j)) return j;
+    if (j && Array.isArray(j.retVal)) return j.retVal;
+    if (j && j.data) return listOf(j.data);
+    throw new Error("format");
+  }
+
+  async function fetchAll() {
+    var lastErr;
+    for (var i = 0; i < ENDPOINTS.length; i++) {
+      try {
+        var res = await fetch(ENDPOINTS[i], { cache: "no-store" });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        return listOf(await res.json());
+      } catch (e) { lastErr = e; }
+    }
+    throw lastErr || new Error("fetch");
+  }
+
+  async function load() {
+    if (loading) return;
+    loading = true; document.body.classList.add("busy");
+    try {
+      var all = await fetchAll(), map = {};
+      all.forEach(function (r) { map[String(r.sno)] = r; });
+      data = STATIONS.map(function (w) {
+        var r = map[w.sno];
+        if (!r) return { w: w, found: false };
+        var d = r.sbi_detail || {};
+        return { w: w, found: true, area: r.sarea, addr: r.ar, tot: num(r.tot), rent: num(r.sbi),
+          park: num(r.bemp), yb2: num(d.yb2), eyb: num(d.eyb), act: String(r.act) === "1", upd: parseMday(r.mday) };
+      });
+      lastFetch = new Date(); failed = false;
+      $("live").textContent = data.filter(function (s) { return s.found; })
+        .map(function (s) { return s.w.short + " 可借 " + s.rent + "、可停 " + s.park; }).join("；");
+    } catch (e) {
+      failed = true;
+    } finally {
+      loading = false; document.body.classList.remove("busy"); render();
+    }
+  }
+
+  function badge(s) {
+    if (!s.found) return '<span class="badge b-off">查無站點</span>';
+    return s.act ? '<span class="badge b-ok">營運中</span>' : '<span class="badge b-off">暫停營運</span>';
+  }
+  function dock(s) {
+    var h = "", i, other = Math.max(0, s.rent - s.yb2 - s.eyb);
+    for (i = 0; i < s.yb2 + other; i++) h += '<i class="y"></i>';
+    for (i = 0; i < s.eyb; i++) h += '<i class="e"></i>';
+    for (i = 0; i < s.park; i++) h += '<i class="o"></i>';
+    return '<div class="dock" role="img" aria-label="可借 ' + s.rent + ' 輛（一般 ' + s.yb2 + '、電輔 ' + s.eyb + '），空位 ' + s.park + ' 格">' + h + '</div>';
+  }
+  function card(s) {
+    if (!s.found) return '<article class="card"><header><h2>' + esc(s.w.name) + '</h2>' + badge(s) + '</header><p>即時資料中找不到站號 ' + esc(s.w.sno) + '。</p></article>';
+    return '<article class="card"><header><div><h2>' + esc(s.w.name) + '</h2><p class="addr">📍 ' + esc(s.area) + '・' + esc(s.addr) + '</p></div>' + badge(s) + '</header>' +
+      '<div class="counts">' +
+        '<div class="count rent"><div class="lbl">🚲 可借</div><span class="num' + (s.rent === 0 ? ' zero' : '') + '">' + s.rent + '</span><span class="unit">輛</span>' + (s.rent === 0 ? ' <span class="badge b-bad">無車</span>' : '') + '</div>' +
+        '<div class="count park"><div class="lbl">🅿️ 可停</div><span class="num' + (s.park === 0 ? ' zero' : '') + '">' + s.park + '</span><span class="unit">格</span>' + (s.park === 0 ? ' <span class="badge b-bad">滿站</span>' : '') + '</div>' +
+      '</div>' + dock(s) +
+      '<div class="legend"><span class="ly">一般 ' + s.yb2 + '</span><span class="le">電輔 ' + s.eyb + '</span><span class="lo">空位 ' + s.park + '</span><span class="tot">總車位 ' + s.tot + '</span></div>' +
+      '<p class="upd">站點更新 ' + clock(s.upd) + '（' + ago(s.upd) + '）</p></article>';
+  }
+
+  function render() {
+    // phone
+    if (!data && failed) {
+      $("cards").innerHTML = '<div class="err" role="alert"><p><strong>無法取得 YouBike 即時資料</strong></p><p>請確認網路連線後按「重新整理」。</p></div>';
+    } else if (data) {
+      $("cards").innerHTML = data.map(card).join("");
+      $("cards").style.display = "flex"; $("cards").style.flexDirection = "column"; $("cards").style.gap = "1rem";
+    }
+    $("fetched").textContent = lastFetch ? clock(lastFetch) + " 取得・每分鐘自動更新" + (failed ? "（最近一次更新失敗）" : "") : "每分鐘自動更新";
+    // watch
+    var rows = (data || STATIONS.map(function (w) { return { w: w, found: false }; })).map(function (s) {
+      var vals;
+      if (!data) vals = '<div class="vals"><span class="v">' + (failed ? "--" : "…") + '</span></div>';
+      else if (!s.found) vals = '<div class="vals"><span class="v">--</span></div>';
+      else vals = '<div class="vals"><span><span class="k r">借</span><span class="v ' + (s.rent === 0 ? "z" : "r") + '">' + s.rent + '</span></span>' +
+                  '<span><span class="k p">停</span><span class="v ' + (s.park === 0 ? "z" : "p") + '">' + s.park + '</span></span></div>';
+      return '<div class="row"><div class="nm"><span>' + esc(s.w.short) + '</span>' + (s.found && !s.act ? "<span>暫停</span>" : "") + '</div>' + vals + '</div>';
+    }).join("");
+    $("wRows").innerHTML = rows;
+    $("wRows").style.display = "flex"; $("wRows").style.flexDirection = "column"; $("wRows").style.gap = "6px";
+    $("wTime").textContent = failed && !data ? "連線失敗，點一下重試" : lastFetch ? "⟳ " + clock(lastFetch) + " 更新" : "載入中…";
+  }
+
+  function setView(v) {
+    var watch = v === "watch";
+    document.body.classList.toggle("watch", watch);
+    $("vPhone").setAttribute("aria-pressed", String(!watch));
+    $("vWatch").setAttribute("aria-pressed", String(watch));
+    if ((location.hash === "#watch") !== watch) history.replaceState(null, "", watch ? "#watch" : location.pathname + location.search);
+  }
+
+  $("vPhone").addEventListener("click", function () { setView("phone"); });
+  $("vWatch").addEventListener("click", function () { setView("watch"); });
+  $("wExit").addEventListener("click", function () { setView("phone"); });
+  $("refresh").addEventListener("click", load);
+  $("wTap").addEventListener("click", load);
+  window.addEventListener("hashchange", function () { setView(location.hash === "#watch" ? "watch" : "phone"); });
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) load(); });
+
+  setView(location.hash === "#watch" ? "watch" : "phone");
+  load();
+  setInterval(function () { if (!document.hidden) load(); }, REFRESH_MS);
+  setInterval(function () { if (data) render(); }, 30000);
+})();
+</script>
+</body>
+</html>
