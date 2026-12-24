@@ -68,12 +68,14 @@ main.phone{max-width:30rem;margin:0 auto;padding:1rem;display:flex;flex-directio
 body.watch{background:#000}
 .watch .bar,.watch main.phone{display:none}
 #watch{display:none}
-.watch #watch{display:flex;height:100vh;height:100dvh;align-items:center;justify-content:center;overflow:hidden}
+.watch #watch{display:block;height:100vh;height:100dvh;overflow-y:auto;scroll-snap-type:y mandatory;scrollbar-width:none;overscroll-behavior:contain}
+.watch #watch::-webkit-scrollbar{display:none}
+.wpage{height:100vh;height:100dvh;display:flex;align-items:center;justify-content:center;scroll-snap-align:start;scroll-snap-stop:always;overflow:hidden}
 .face{--u:1vmin;position:relative;width:calc(var(--u)*100);height:calc(var(--u)*100);border-radius:50%;overflow:hidden;background:#000;color:#fff}
 @media (min-width:420px) and (min-height:420px){.face{--u:3.8px;box-shadow:0 0 0 14px #27272a,0 0 0 16px #52525b}}
-#wTap{position:absolute;inset:0;width:100%;height:100%;background:transparent;border:0;padding:0;border-radius:50%;
+.wtap{position:absolute;inset:0;width:100%;height:100%;background:transparent;border:0;padding:0;border-radius:50%;
   display:grid;grid-template-rows:1fr auto 1fr;-webkit-tap-highlight-color:transparent}
-#wTap:focus-visible{outline:2px solid #fff;outline-offset:-4px}
+.wtap:focus-visible{outline:2px solid #fff;outline-offset:-4px}
 .half{display:flex;flex-direction:column;align-items:center;gap:calc(var(--u)*1)}
 .half.top{justify-content:flex-end;padding-block-start:calc(var(--u)*11)}
 .half.bot{justify-content:flex-start;padding-block-end:calc(var(--u)*13)}
@@ -87,6 +89,9 @@ body.watch{background:#000}
 .mid::before,.mid::after{content:"";flex:1;height:1px;background:#3f3f46}
 .wt{font-size:calc(var(--u)*5.2);color:#d4d4d8;background:#18181b;border-radius:999px;padding:calc(var(--u)*.8) calc(var(--u)*3.5);white-space:nowrap}
 .busy .wt{color:#5eead4}
+.dots{position:absolute;inset-inline-end:calc(var(--u)*3);inset-block-start:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:calc(var(--u)*1.5);pointer-events:none}
+.dots i{width:calc(var(--u)*1.6);height:calc(var(--u)*1.6);border-radius:50%;background:#52525b}
+.dots i.on{background:#e4e4e7}
 .exit{position:absolute;inset-block-end:calc(var(--u)*3);inset-inline-start:50%;transform:translateX(-50%);z-index:1;
   background:#18181b;border:0;border-radius:999px;color:#a1a1aa;font-size:calc(var(--u)*4.5);padding:calc(var(--u)*1.5) calc(var(--u)*4)}
 </style>
@@ -111,13 +116,26 @@ body.watch{background:#000}
 </main>
 
 <section id="watch" aria-label="手錶版即時車況">
-  <div class="face">
-    <button type="button" id="wTap" aria-label="點一下重新整理即時車況">
-      <div class="half top" id="w0"></div>
-      <div class="mid"><span class="wt" id="wTime">載入中…</span></div>
-      <div class="half bot" id="w1"></div>
-    </button>
-    <button type="button" class="exit" id="wExit">📱 手機版</button>
+  <div class="wpage">
+    <div class="face">
+      <button type="button" class="wtap" aria-label="點一下重新整理即時車況">
+        <div class="half top" id="w0"></div>
+        <div class="mid"><span class="wt">載入中…</span></div>
+        <div class="half bot" id="w1"></div>
+      </button>
+      <span class="dots" aria-hidden="true"><i class="on"></i><i></i></span>
+      <button type="button" class="exit" id="wExit">📱 手機版</button>
+    </div>
+  </div>
+  <div class="wpage">
+    <div class="face">
+      <button type="button" class="wtap" aria-label="點一下重新整理即時車況">
+        <div class="half top" id="w2"></div>
+        <div class="mid"><span class="wt">載入中…</span></div>
+        <div class="half bot" id="w3"></div>
+      </button>
+      <span class="dots" aria-hidden="true"><i></i><i class="on"></i></span>
+    </div>
   </div>
 </section>
 
@@ -131,7 +149,9 @@ body.watch{background:#000}
   ];
   var STATIONS = [
     { sno: "501201012", name: "高雄市財稅行政大樓", short: "財稅大樓" },
-    { sno: "501202024", name: "四維行政大樓", short: "四維大樓" }
+    { sno: "501202024", name: "四維行政大樓", short: "四維大樓" },
+    { sno: "501202040", name: "四維行政中心（四維三路）", short: "四維三路" },
+    { sno: "501201018", name: "捷運信義國小站（1號出口）", short: "信義國小1號" }
   ];
   var REFRESH_MS = 60000;
   var data = null, lastFetch = null, failed = false, loading = false;
@@ -172,7 +192,7 @@ body.watch{background:#000}
 
   async function load() {
     if (loading) return;
-    loading = true; document.body.classList.add("busy"); if (data || failed) $("wTime").textContent = "更新中…";
+    loading = true; document.body.classList.add("busy"); if (data || failed) Array.prototype.forEach.call(document.querySelectorAll(".wt"), function (el) { el.textContent = "更新中…"; });
     try {
       var all = await fetchAll(), map = {};
       all.forEach(function (r) { map[String(r.sno)] = r; });
@@ -232,9 +252,10 @@ body.watch{background:#000}
       else vals = '<div class="vals"><span><span class="k r">借</span><span class="v ' + (s.rent === 0 ? "z" : "r") + '">' + s.rent + '</span></span>' +
                   '<span><span class="k p">停</span><span class="v ' + (s.park === 0 ? "z" : "p") + '">' + s.park + '</span></span></div>';
       var nm = '<div class="wn">' + esc(s.w.short) + (s.found && !s.act ? '<span class="off">・暫停</span>' : "") + '</div>';
-      $("w" + i).innerHTML = i === 0 ? nm + vals : vals + nm;
+      $("w" + i).innerHTML = i % 2 === 0 ? nm + vals : vals + nm;
     });
-    $("wTime").textContent = loading ? "更新中…" : failed && !data ? "連線失敗・點我重試" : lastFetch ? "⟳ " + clock(lastFetch) + (failed ? " ⚠" : "") : "載入中…";
+    var wt = loading ? "更新中…" : failed && !data ? "連線失敗・點我重試" : lastFetch ? "⟳ " + clock(lastFetch) + (failed ? " ⚠" : "") : "載入中…";
+    Array.prototype.forEach.call(document.querySelectorAll(".wt"), function (el) { el.textContent = wt; });
   }
 
   function setView(v) {
@@ -250,7 +271,7 @@ body.watch{background:#000}
   $("vWatch").addEventListener("click", function () { setView("watch"); });
   $("wExit").addEventListener("click", function () { history.replaceState(null, "", "#phone"); setView("phone"); });
   $("refresh").addEventListener("click", load);
-  $("wTap").addEventListener("click", load);
+  Array.prototype.forEach.call(document.querySelectorAll(".wtap"), function (b) { b.addEventListener("click", load); });
   window.addEventListener("hashchange", function () { setView(location.hash === "#watch" ? "watch" : "phone"); });
   document.addEventListener("visibilitychange", function () { if (!document.hidden) load(); });
 
